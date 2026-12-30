@@ -1,0 +1,52 @@
+---
+title: Daftar PTN
+description: GET /ptn untuk mengambil dan mencari Perguruan Tinggi Negeri peserta SNPMB.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Data masih dalam pengembangan">
+	Data PTNMu belum 100% resmi dari kampus. Sebagian berasal dari sumber resmi
+	kampus, sebagian estimasi pihak ketiga, dan cakupannya masih bertambah.
+	Tampilkan `status`, `sumber`, `diakses_pada`, dan `catatan` dari setiap angka.
+</Aside>
+
+<p class="endpoint-line"><span class="method method-get">GET</span> <code>/ptn</code></p>
+
+Mengembalikan daftar PTN peserta SNPMB, diurutkan berdasarkan `id` menaik. Saat ini berisi 146 PTN.
+
+## Query parameter
+
+| Nama | Wajib | Tipe | Keterangan |
+| --- | --- | --- | --- |
+| `nama` | Tidak | string | Cari nama PTN, case-insensitive, substring. Query 3 karakter atau lebih memakai index FTS5 trigram. |
+
+Contoh:
+
+```bash
+curl "https://restfulptnapi-production.up.railway.app/ptn?nama=universitas%20indonesia"
+```
+
+## Response `200`
+
+Array objek [`Ptn`](/referensi/skema-data/#ptn). Contoh di bawah dipotong menjadi 3 dari 146 item:
+
+```json
+[
+  { "id": 1, "nama": "Universitas Indonesia" },
+  { "id": 2, "nama": "Institut Teknologi Bandung" },
+  { "id": 3, "nama": "IPB University" }
+]
+```
+
+| Field | Tipe | Arti |
+| --- | --- | --- |
+| `id` | integer | ID PTN, dipakai di path `/ptn/{id}/...` |
+| `nama` | string | Nama resmi PTN |
+
+Jika tidak ada yang cocok, response tetap `200` dengan array kosong `[]`. Tidak ada pagination, jadi seluruh hasil yang cocok dikembalikan.
+
+## Error dan cache
+
+- `500`: kesalahan internal, memakai [format error](/referensi/endpoint/#format-error).
+- Cache: `Cache-Control: public, max-age=300`.

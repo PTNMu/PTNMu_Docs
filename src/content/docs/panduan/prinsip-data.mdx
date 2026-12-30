@@ -1,0 +1,94 @@
+---
+title: Prinsip data
+description: Arti status resmi dan estimasi, metrik per jalur, serta aturan menampilkan provenance dan catatan.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Data belum 100% resmi dan masih dikembangkan">
+	Data PTNMu tidak seluruhnya berasal dari kampus. Sebagian adalah data resmi
+	kampus, sebagian estimasi pihak ketiga, dan sebagian direktori masih
+	berasal dari mirror pihak ketiga. Cakupan data dilengkapi bertahap. Jangan
+	menyajikan hasil perbandingan sebagai passing grade resmi atau jaminan
+	kelulusan. Acuan resmi tetap snpmb.id dan pengumuman kampus.
+</Aside>
+
+## Provenance-first
+
+Setiap angka pada `data_resmi` dan `rujukan` memakai objek `Rujukan` yang membawa asal-usulnya:
+
+```json
+{
+  "jalur": "snbt",
+  "tahun": 2026,
+  "status": "estimasi",
+  "sumber": "https://skuling.id/jurusan/kampus/ui/",
+  "diakses_pada": "2026-12-30",
+  "catatan": "Data pihak ketiga (Skuling), bukan data resmi kampus maupun SNPMB: estimasi skor minimum SNBT 2026 dari laporan peserta yang lulus. Bukan passing grade resmi dan bukan jaminan kelulusan.",
+  "metrik": {
+    "skor_total": 701.0
+  }
+}
+```
+
+| Field | Arti |
+| --- | --- |
+| `jalur` | `snbp` atau `snbt`. Jalur Mandiri tidak termasuk. |
+| `tahun` | Tahun data, misalnya `2026`. |
+| `status` | `resmi` untuk data resmi kampus dengan disclaimer, atau `estimasi` untuk data pihak ketiga. |
+| `sumber` | URL sumber data. Tampilkan sebagai tautan yang bisa dibuka. |
+| `diakses_pada` | Tanggal akses format `YYYY-MM-DD`. |
+| `catatan` | Konteks atau disclaimer. Bisa `null`, tetapi wajib ditampilkan jika ada. |
+| `metrik` | Map nama metrik ke nilai angka. Nilai JSON bisa berupa `60` atau `60.0`. |
+
+Status `resmi` bukan berarti angka itu passing grade resmi SNPMB. Data resmi kampus seperti daya tampung dan keketatan tetap data historis, bukan ambang kelulusan.
+
+Satu `data_resmi` dapat berisi beberapa baris untuk `jalur` dan `tahun` yang sama jika sumbernya berbeda. Jangan menimpa satu baris dengan baris lain. Kelompokkan berdasarkan `jalur`, `tahun`, dan `sumber`.
+
+## Metrik rujukan
+
+Dipakai di `rujukan` pada daftar/detail prodi dan di `referensi` pada hasil `bandingkan`.
+
+| Jalur | Metrik | Rentang | Keterangan |
+| --- | --- | --- | --- |
+| `snbp` | `rata_rata_rapor` | 0-100 | Satu-satunya metrik SNBP |
+| `snbt` | `skor_total` | 0-1200 | Skor total UTBK-SNBT |
+| `snbt` | `pu`, `ppu`, `pbm`, `pk` | 0-1200 | Subtes |
+| `snbt` | `literasi_bahasa_inggris`, `penalaran_matematika` | 0-1200 | Subtes |
+| `snbt` | `literasi_bahasa_indonesia` | 0-1200 | Berlaku sampai tahun 2026 |
+| `snbt` | `literasi_ilmu_pengetahuan` | 0-1200 | Mulai tahun 2027 |
+
+Nilai rujukan adalah acuan historis, bukan batas resmi atau passing grade. Saat ini rujukan SNBT hanya menyimpan `skor_total`, dan rujukan SNBP belum tersedia.
+
+## Metrik data resmi
+
+Jangan mencampur metrik data resmi dengan metrik rujukan.
+
+### Rumpun ITB
+
+| Metrik | Rentang | Keterangan |
+| --- | --- | --- |
+| `daya_tampung` | Bilangan bulat | Jumlah daya tampung |
+| `tingkat_keketetan` | 1-4 | Skala relatif: 1 cukup ketat sampai 4 sangat ketat. Ini bukan persentase. |
+
+### Prodi UI
+
+| Metrik | Rentang | Keterangan |
+| --- | --- | --- |
+| `daya_tampung` | Bilangan bulat | Jumlah daya tampung |
+| `pendaftar` | Bilangan bulat | Jumlah pendaftar |
+| `diterima` | Bilangan bulat | Jumlah diterima menurut halaman resmi UI |
+| `persentase_keketetan` | 0-100 | Dihitung dari `diterima / pendaftar x 100`. Bukan peluang lolos dan bukan skala 1-4 ITB. |
+
+Nilai `diterima` di halaman keketatan UI bisa berbeda dari `daya_tampung` karena keduanya disimpan dari sumber masing-masing dan tidak dikoreksi diam-diam. Karena itu `catatan` wajib ditampilkan.
+
+## Aturan tampilan untuk frontend
+
+1. **Selalu tampilkan provenance di dekat angka:** `status`, tautan `sumber`, `diakses_pada`, `tahun`, dan `jalur`.
+2. **Tampilkan `catatan` jika ada**, terutama disclaimer UI bahwa acuan SNBP/SNBT adalah snpmb.id dan data bukan ambang kelulusan. Jangan sembunyikan di balik tooltip.
+3. **Data kosong berarti belum tersedia, bukan nol.** `rumpun: null` berarti bagian rumpun tidak ditampilkan. `data_resmi: []` dan `rujukan: []` ditampilkan sebagai keterangan belum tersedia. Respons `/ptn/{id}/rumpun` yang berisi `[]` berarti PTN tersebut belum punya data rumpun.
+4. **Jangan menggabungkan baris dengan jalur, tahun, dan sumber yang sama.** Tampilkan sebagai daftar per sumber.
+5. **Jangan mengarang passing grade atau peluang kelulusan** dari `daya_tampung`, `pendaftar`, `diterima`, atau `persentase_keketetan`.
+6. **Bedakan label:** `tingkat_keketetan` itu skala 1-4, `persentase_keketetan` itu persen 0-100.
+7. **Jangan bergantung pada urutan array** untuk logika bisnis. Urutkan atau kelompokkan di frontend sesuai kebutuhan.
+8. **Saran belajar SNBP tidak ada.** `fokus` untuk SNBP selalu kosong. Untuk SNBT, tampilkan `fokus` dan `sumber_belajar` hanya jika `status_referensi` bernilai `tersedia`, dan jangan mengubahnya menjadi klaim peluang kelulusan.

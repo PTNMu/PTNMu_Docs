@@ -1,0 +1,218 @@
+---
+title: Bandingkan nilai
+description: POST /ptn/{id}/prodi/{prodi_id}/bandingkan untuk membandingkan nilai SNBP atau SNBT dengan rujukan prodi.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<p class="endpoint-line"><span class="method method-post">POST</span> <code>/ptn/&#123;id&#125;/prodi/&#123;prodi_id&#125;/bandingkan</code></p>
+
+Membandingkan nilai pengguna dengan rujukan terbaru untuk kombinasi prodi dan jalur. Untuk SNBT, endpoint ini juga memilih fokus belajar dan sumber belajar dari katalog terkurasi. Request diproses stateless dan nilai pengguna tidak disimpan.
+
+<Aside type="caution" title="Bukan passing grade atau jaminan kelulusan">
+	Data rujukan bisa berasal dari kampus maupun pihak ketiga berstatus
+	`estimasi`, dan datanya masih dikembangkan. Hasil perbandingan bukan ambang
+	resmi kelulusan. Acuan resmi tetap snpmb.id dan pengumuman kampus.
+</Aside>
+
+## Path parameter
+
+| Nama | Wajib | Tipe | Keterangan |
+| --- | --- | --- | --- |
+| `id` | Ya | integer | ID PTN |
+| `prodi_id` | Ya | integer | ID prodi yang harus milik PTN `id` |
+
+Kirim body JSON dengan header `Content-Type: application/json`.
+
+## Body request
+
+| Field | Wajib | Tipe | Keterangan |
+| --- | --- | --- | --- |
+| `jalur` | Ya | string | `snbp` atau `snbt` |
+| `rata_rata_rapor` | Untuk SNBP | number | Nilai 0-100. Hanya untuk SNBP. |
+| `skor` | Untuk SNBT | object | Map nama metrik ke nilai 0-1200, minimal satu metrik. Hanya untuk SNBT. |
+
+Field asing ditolak `400`. `nilai_mapel` tidak didukung.
+
+### Request SNBP
+
+```json
+{
+  "jalur": "snbp",
+  "rata_rata_rapor": 82.5
+}
+```
+
+```bash
+curl -X POST "https://restfulptnapi-production.up.railway.app/ptn/1/prodi/221/bandingkan" \
+  -H "content-type: application/json" \
+  -d '{"jalur":"snbp","rata_rata_rapor":82.5}'
+```
+
+### Request SNBT
+
+```json
+{
+  "jalur": "snbt",
+  "skor": {
+    "skor_total": 580,
+    "penalaran_matematika": 510,
+    "literasi_bahasa_inggris": 560
+  }
+}
+```
+
+```bash
+curl -X POST "https://restfulptnapi-production.up.railway.app/ptn/1/prodi/221/bandingkan" \
+  -H "content-type: application/json" \
+  -d '{"jalur":"snbt","skor":{"skor_total":580,"penalaran_matematika":510,"literasi_bahasa_inggris":560}}'
+```
+
+Metrik `skor` yang diterima: `pu`, `ppu`, `pbm`, `pk`, `literasi_bahasa_inggris`, `penalaran_matematika`, `skor_total`, serta `literasi_bahasa_indonesia` (sampai 2026) atau `literasi_ilmu_pengetahuan` (mulai 2027). Request tidak membawa tahun, sehingga kedua nama literasi diterima.
+
+## Response `200`
+
+Objek [`BandingkanResponse`](/referensi/skema-data/#bandingkanresponse):
+
+| Field | Tipe | Arti |
+| --- | --- | --- |
+| `ptn_id` | integer | ID PTN |
+| `prodi_id` | integer | ID prodi |
+| `jalur` | string | `snbp` atau `snbt` |
+| `status_referensi` | string | `tersedia` atau `belum_tersedia` |
+| `nilai_user` | object | `{ rata_rata_rapor }` untuk SNBP atau `{ skor }` untuk SNBT |
+| `referensi` | object atau `null` | Rujukan terbaru prodi dan jalur: `tahun`, `status`, `sumber`, `diakses_pada`, `catatan`, `metrik`. `null` jika belum tersedia. |
+| `posisi` | string atau `null` | `di_atas`, `setara`, atau `di_bawah`. `null` jika tidak dapat dihitung. |
+| `selisih` | number atau `null` | `nilai_user - nilai_referensi` untuk metrik utama. |
+| `fokus` | array | Maksimal 3 item [`FokusBelajar`](/referensi/skema-data/#fokusbelajar). Selalu `[]` untuk SNBP. |
+| `catatan` | string | Konteks atau disclaimer |
+
+Aturan perhitungan:
+
+- **Metrik utama:** `rata_rata_rapor` untuk SNBP, `skor_total` untuk SNBT. `posisi` dan `selisih` hanya dihitung jika metrik utama ada di request dan di `referensi`.
+- **`referensi` bukan `data_resmi`.** Daya tampung dan keketetan tidak dipakai sebagai ambang nilai.
+- **SNBP tidak punya saran belajar.** `fokus` selalu `[]` dan `catatan` menjelaskan bahwa SNBP tidak memiliki tes tulis.
+- **SNBT:** setiap subtes yang dikirim dibandingkan dengan metrik bernama sama di `referensi`. Subtes yang tidak ada di `referensi` tidak dibandingkan. Metrik dengan selisih negatif diambil maksimal 3, urut dari selisih terbesar. `skor_total` tidak pernah menjadi item `fokus`.
+- **Referensi belum tersedia:** response tetap `200` dengan `status_referensi: "belum_tersedia"`, `referensi: null`, `posisi: null`, `selisih: null`, `fokus: []`, dan `catatan` yang menyatakan sistem tidak menilai kurang atau lebih.
+
+### Contoh: SNBT dengan referensi tersedia
+
+`POST /ptn/1/prodi/221/bandingkan` dengan body SNBT di atas. Referensi UI Akuntansi saat ini hanya punya `skor_total`, jadi `fokus` kosong meskipun subtes dikirim.
+
+```json
+{
+  "ptn_id": 1,
+  "prodi_id": 221,
+  "jalur": "snbt",
+  "status_referensi": "tersedia",
+  "nilai_user": {
+    "skor": {
+      "literasi_bahasa_inggris": 560.0,
+      "penalaran_matematika": 510.0,
+      "skor_total": 580.0
+    }
+  },
+  "referensi": {
+    "tahun": 2026,
+    "status": "estimasi",
+    "sumber": "https://skuling.id/jurusan/kampus/ui/",
+    "diakses_pada": "2026-12-30",
+    "catatan": "Data pihak ketiga (Skuling), bukan data resmi kampus maupun SNPMB: estimasi skor minimum SNBT 2026 dari laporan peserta yang lulus. Bukan passing grade resmi dan bukan jaminan kelulusan.",
+    "metrik": {
+      "skor_total": 701.0
+    }
+  },
+  "posisi": "di_bawah",
+  "selisih": -121.0,
+  "fokus": [],
+  "catatan": "Saran belajar adalah panduan tambahan, bukan jaminan kelulusan. Isi skor subtes agar fokus belajar bisa dipilih."
+}
+```
+
+### Contoh: SNBP dengan referensi belum tersedia
+
+`POST /ptn/1/prodi/221/bandingkan` dengan body SNBP di atas. Saat ini rujukan SNBP belum tersedia untuk prodi mana pun.
+
+```json
+{
+  "ptn_id": 1,
+  "prodi_id": 221,
+  "jalur": "snbp",
+  "status_referensi": "belum_tersedia",
+  "nilai_user": {
+    "rata_rata_rapor": 82.5
+  },
+  "referensi": null,
+  "posisi": null,
+  "selisih": null,
+  "fokus": [],
+  "catatan": "Data rujukan nilai untuk prodi/jalur ini belum tersedia; sistem tidak menilai kurang atau lebih."
+}
+```
+
+## Fokus belajar SNBT
+
+Setiap item `fokus` berisi `kode`, `topik`, `nilai_user`, `nilai_referensi`, `selisih`, `alasan`, `saran`, dan `sumber_belajar`. `sumber_belajar` berisi maksimal 2 link dari katalog terkurasi manual, bukan hasil generate AI.
+
+Contoh bentuk item fokus di bawah adalah ilustrasi struktur, bukan output live saat ini. Semua rujukan SNBT per 30 Desember 2026 hanya menyimpan `skor_total`, sehingga `fokus` pada respons asli masih `[]`. Jika `sumber_belajar` kosong untuk suatu fokus, `catatan` menyebut sumber terkurasi belum tersedia. Topik `literasi_ilmu_pengetahuan` (2027) belum punya sumber terkurasi.
+
+```json
+{
+  "kode": "penalaran_matematika",
+  "topik": "Penalaran Matematika",
+  "nilai_user": 510,
+  "nilai_referensi": 600,
+  "selisih": -90,
+  "alasan": "Skor Penalaran Matematika 90 poin di bawah referensi.",
+  "saran": "Fokus memperkuat Penalaran Matematika; kejar selisih 90 poin dari referensi.",
+  "sumber_belajar": [
+    {
+      "id": "kelasgratis-penalaran-matematika",
+      "judul": "Materi Penalaran Matematika UTBK-SNBT",
+      "url": "https://kelasgratis.com/utbk/penalaran-matematika",
+      "penyedia": "KelasGratis",
+      "jenis": "modul",
+      "terakhir_dicek": "2026-12-29"
+    }
+  ]
+}
+```
+
+Cara menampilkan: tampilkan `fokus` dan `sumber_belajar` hanya jika `status_referensi` bernilai `tersedia`. Jangan mengubah saran belajar menjadi klaim peluang kelulusan.
+
+## Error
+
+- `400`: JSON tidak valid, `jalur` tidak dikenal, field asing, field yang salah jalur, atau nilai di luar rentang.
+
+```json
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "message": "bad request: Failed to deserialize the JSON body into the target type: nilai_mapel: unknown field `nilai_mapel`, expected one of `jalur`, `rata_rata_rapor`, `skor` at line 1 column 29"
+  }
+}
+```
+
+- `400` untuk nilai di luar rentang:
+
+```json
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "message": "bad request: skor_total harus berada pada rentang 0-1200"
+  }
+}
+```
+
+- `404`: PTN atau prodi tidak ditemukan, termasuk jika `prodi_id` bukan milik PTN `id`.
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "resource not found: prodi dengan id 221 pada ptn 2 tidak ditemukan"
+  }
+}
+```
+
+- `500`: kesalahan internal, memakai [format error](/referensi/endpoint/#format-error).

@@ -1,0 +1,76 @@
+---
+title: Daftar endpoint
+description: Semua endpoint REST API PTNMu beserta perilaku bersama dan format error.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Base URL production: `https://restfulptnapi-production.up.railway.app`. Base URL lokal: `http://localhost:8080`.
+
+<Aside type="caution" title="Data masih dalam pengembangan">
+	Data PTNMu belum 100% resmi dari kampus. Sebagian berasal dari sumber resmi
+	kampus, sebagian estimasi pihak ketiga, dan cakupan datanya masih bertambah.
+	Hasil perbandingan bukan passing grade resmi dan bukan jaminan kelulusan.
+</Aside>
+
+## Endpoint
+
+| Method | Path | Query atau body | Kegunaan |
+| --- | --- | --- | --- |
+| <span class="method method-get">GET</span> | [`/`](/referensi/info-service/#root) | Tidak ada | Pesan API dan tautan docs, health, PTN |
+| <span class="method method-get">GET</span> | [`/ptn/health`](/referensi/info-service/#health-check) | Tidak ada | Cek status service |
+| <span class="method method-get">GET</span> | [`/ptn`](/referensi/ptn/) | `nama` | Daftar atau cari PTN |
+| <span class="method method-get">GET</span> | [`/ptn/prodi`](/referensi/cari-prodi/) | `nama`, `jenjang`, `jalur` | Cari prodi lintas PTN |
+| <span class="method method-get">GET</span> | [`/ptn/{id}/prodi`](/referensi/prodi-ptn/) | `jenjang`, `jalur` | Prodi satu PTN dan rujukan terbaru per jalur |
+| <span class="method method-get">GET</span> | [`/ptn/{id}/prodi/{prodi_id}`](/referensi/detail-prodi/) | Tidak ada | Detail prodi, rumpun, data resmi, rujukan historis |
+| <span class="method method-get">GET</span> | [`/ptn/{id}/rumpun`](/referensi/rumpun/) | Tidak ada | Rumpun atau fakultas, prodi, dan data resmi |
+| <span class="method method-post">POST</span> | [`/ptn/{id}/prodi/{prodi_id}/bandingkan`](/referensi/bandingkan/) | Body JSON | Bandingkan nilai SNBP atau SNBT dengan rujukan |
+
+Keterangan query:
+
+- `nama`: pencarian nama PTN atau nama prodi, case-insensitive, substring. Query 3 karakter atau lebih memakai index FTS5 trigram.
+- `jenjang`: contoh `S1` atau `D4`, tidak case-sensitive.
+- `jalur`: hanya `snbp` atau `snbt`. Nilai lain dibalas `400`.
+
+## Perilaku bersama
+
+| Aspek | Perilaku |
+| --- | --- |
+| Format | JSON (`application/json`), UTF-8 |
+| Autentikasi | Belum ada |
+| CORS | Terbuka untuk semua origin |
+| Pagination | Belum ada; daftar mengembalikan semua hasil |
+| Rate limit | Tidak ada pembatasan berbasis IP |
+| Cache GET | `Cache-Control: public, max-age=300` untuk respons sukses; health memakai `no-store` |
+| Privasi | `bandingkan` stateless dan tidak menyimpan nilai atau data pribadi |
+
+Swagger UI tersedia di [`/docs`](https://restfulptnapi-production.up.railway.app/docs) dan OpenAPI JSON di [`/api-docs/openapi.json`](https://restfulptnapi-production.up.railway.app/api-docs/openapi.json).
+
+## Format error
+
+Error dari aplikasi memakai bentuk berikut:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "resource not found: ptn dengan id 999 tidak ditemukan"
+  }
+}
+```
+
+| Status | `code` | Kapan muncul |
+| --- | --- | --- |
+| `400` | `BAD_REQUEST` | Parameter atau body tidak valid, misalnya `jalur=mandiri`, field asing, atau nilai di luar rentang |
+| `404` | `NOT_FOUND` | PTN atau prodi tidak ditemukan, atau `prodi_id` bukan milik `id` PTN tersebut |
+| `500` | `INTERNAL_SERVER_ERROR` | Kesalahan internal; pesan detail disembunyikan menjadi `"Terjadi kesalahan internal"` |
+
+Catatan: path ID yang bukan angka, misalnya `/ptn/abc/prodi`, dibalas `400` oleh router berupa teks biasa (`Invalid URL: Cannot parse ...`), bukan JSON. Tangani response non-JSON pada helper fetch.
+
+## Data yang belum tersedia
+
+- Rujukan SNBP belum tersedia. `bandingkan` untuk SNBP membalas `200` dengan `status_referensi: "belum_tersedia"` tanpa penilaian.
+- Rujukan SNBT 2026 tersedia untuk UNESA (`resmi`) serta UI, ITB, IPB, UB, dan ITS (`estimasi` pihak ketiga). Semuanya hanya menyimpan `skor_total`.
+- Data resmi per rumpun baru tersedia untuk ITB. PTN lain membalas `200` dengan `[]` pada `/ptn/{id}/rumpun`.
+- Data resmi per prodi baru tersedia untuk UI dan hanya muncul di detail prodi.
+- Endpoint prediksi `/ptn/predict` belum tersedia.

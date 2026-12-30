@@ -1,0 +1,257 @@
+---
+title: Objek & tipe data
+description: Bentuk objek response, tipe TypeScript, format error, dan header cache REST API PTNMu.
+---
+
+Halaman ini merangkum objek yang dipakai di seluruh endpoint. Contoh response nyata ada di halaman masing-masing endpoint.
+
+## Ptn
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `id` | integer | ID PTN |
+| `nama` | string | Nama PTN |
+
+## Rujukan
+
+Dipakai untuk `data_resmi` dan `rujukan`.
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `jalur` | `"snbp"` atau `"snbt"` | Jalur seleksi |
+| `tahun` | integer | Tahun data |
+| `status` | `"resmi"` atau `"estimasi"` | Asal data |
+| `sumber` | string | URL sumber |
+| `diakses_pada` | string | Tanggal akses `YYYY-MM-DD` |
+| `catatan` | string atau `null` | Konteks atau disclaimer |
+| `metrik` | `Record<string, number>` | Nama metrik ke nilai angka |
+
+Satu kumpulan data bisa berisi beberapa baris dengan `jalur` dan `tahun` sama jika sumbernya berbeda. Lihat [Prinsip data](/panduan/prinsip-data/) untuk arti tiap metrik.
+
+## ProdiDenganRujukan
+
+Dipakai di [`GET /ptn/prodi`](/referensi/cari-prodi/) dan [`GET /ptn/{id}/prodi`](/referensi/prodi-ptn/).
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `id` | integer | ID prodi |
+| `ptn_id` | integer | ID PTN |
+| `ptn_nama` | string | Nama PTN |
+| `nama` | string | Nama prodi |
+| `jenjang` | string | Jenjang, misalnya `S1` |
+| `rujukan` | `Rujukan[]` | Rujukan tahun terbaru per jalur |
+
+## DetailProdi
+
+Response [`GET /ptn/{id}/prodi/{prodi_id}`](/referensi/detail-prodi/).
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `id` | integer | ID prodi |
+| `ptn_id` | integer | ID PTN |
+| `ptn_nama` | string | Nama PTN |
+| `nama` | string | Nama prodi |
+| `jenjang` | string | Jenjang |
+| `rumpun` | `{ kode: string; nama: string }` atau `null` | Rumpun prodi jika ada |
+| `data_resmi` | `Rujukan[]` | Data resmi kampus dari rumpun dan/atau prodi |
+| `rujukan` | `Rujukan[]` | Seluruh rujukan historis |
+
+## RumpunDenganData
+
+Response [`GET /ptn/{id}/rumpun`](/referensi/rumpun/).
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `id` | integer | ID rumpun |
+| `kode` | string | Kode rumpun |
+| `nama` | string | Nama rumpun atau fakultas |
+| `prodi` | `{ id: number; nama: string; jenjang: string }[]` | Prodi di dalam rumpun |
+| `data_resmi` | `Rujukan[]` | Data resmi per jalur dan tahun |
+
+## BandingkanRequest
+
+Body [`POST /ptn/{id}/prodi/{prodi_id}/bandingkan`](/referensi/bandingkan/).
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `jalur` | `"snbp"` atau `"snbt"` | Wajib |
+| `rata_rata_rapor` | number | Wajib untuk SNBP, rentang 0-100. Dilarang untuk SNBT. |
+| `skor` | `Record<string, number>` | Wajib untuk SNBT, minimal satu metrik, tiap nilai 0-1200. Dilarang untuk SNBP. |
+
+Field asing ditolak `400`.
+
+## BandingkanResponse
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `ptn_id` | integer | ID PTN |
+| `prodi_id` | integer | ID prodi |
+| `jalur` | string | Jalur request |
+| `status_referensi` | `"tersedia"` atau `"belum_tersedia"` | Ketersediaan rujukan |
+| `nilai_user` | `NilaiUser` | `{ rata_rata_rapor? }` atau `{ skor? }` |
+| `referensi` | `ReferensiBandingkan` atau `null` | Rujukan terbaru yang dipakai |
+| `posisi` | `"di_atas"`, `"setara"`, `"di_bawah"`, atau `null` | Posisi metrik utama |
+| `selisih` | number atau `null` | `nilai_user - nilai_referensi` |
+| `fokus` | `FokusBelajar[]` | Maksimal 3 item; selalu kosong untuk SNBP |
+| `catatan` | string | Konteks atau disclaimer |
+
+### ReferensiBandingkan
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `tahun` | integer | Tahun rujukan |
+| `status` | `"resmi"` atau `"estimasi"` | Asal data |
+| `sumber` | string | URL sumber |
+| `diakses_pada` | string | Tanggal akses `YYYY-MM-DD` |
+| `catatan` | string atau `null` | Disclaimer |
+| `metrik` | `Record<string, number>` | Metrik rujukan |
+
+### FokusBelajar
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `kode` | string | Kode metrik SNBT, misalnya `penalaran_matematika` |
+| `topik` | string | Nama topik yang bisa dibaca manusia |
+| `nilai_user` | number | Nilai pengguna untuk metrik ini |
+| `nilai_referensi` | number atau `null` | Nilai referensi untuk metrik ini |
+| `selisih` | number atau `null` | `nilai_user - nilai_referensi` |
+| `alasan` | string | Penjelasan selisih |
+| `saran` | string | Arahan belajar |
+| `sumber_belajar` | `SumberBelajar[]` | Maksimal 2 link dari katalog terkurasi |
+
+### SumberBelajar
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `id` | string | ID katalog |
+| `judul` | string | Judul materi |
+| `url` | string | URL materi asli |
+| `penyedia` | string | Nama penyedia |
+| `jenis` | string | Jenis materi, misalnya `modul` |
+| `terakhir_dicek` | string | Tanggal pengecekan `YYYY-MM-DD` |
+
+## Tipe TypeScript
+
+```ts
+export type Jalur = "snbp" | "snbt";
+export type StatusData = "resmi" | "estimasi";
+
+export interface Ptn {
+  id: number;
+  nama: string;
+}
+
+export interface Rujukan {
+  jalur: Jalur;
+  tahun: number;
+  status: StatusData;
+  sumber: string;
+  diakses_pada: string;
+  catatan: string | null;
+  metrik: Record<string, number>;
+}
+
+export interface ProdiDenganRujukan {
+  id: number;
+  ptn_id: number;
+  ptn_nama: string;
+  nama: string;
+  jenjang: string;
+  rujukan: Rujukan[];
+}
+
+export interface DetailProdi {
+  id: number;
+  ptn_id: number;
+  ptn_nama: string;
+  nama: string;
+  jenjang: string;
+  rumpun: { kode: string; nama: string } | null;
+  data_resmi: Rujukan[];
+  rujukan: Rujukan[];
+}
+
+export interface RumpunDenganData {
+  id: number;
+  kode: string;
+  nama: string;
+  prodi: { id: number; nama: string; jenjang: string }[];
+  data_resmi: Rujukan[];
+}
+
+export interface NilaiUser {
+  rata_rata_rapor?: number;
+  skor?: Record<string, number>;
+}
+
+export interface ReferensiBandingkan {
+  tahun: number;
+  status: StatusData;
+  sumber: string;
+  diakses_pada: string;
+  catatan: string | null;
+  metrik: Record<string, number>;
+}
+
+export interface SumberBelajar {
+  id: string;
+  judul: string;
+  url: string;
+  penyedia: string;
+  jenis: string;
+  terakhir_dicek: string;
+}
+
+export interface FokusBelajar {
+  kode: string;
+  topik: string;
+  nilai_user: number;
+  nilai_referensi: number | null;
+  selisih: number | null;
+  alasan: string;
+  saran: string;
+  sumber_belajar: SumberBelajar[];
+}
+
+export interface BandingkanResponse {
+  ptn_id: number;
+  prodi_id: number;
+  jalur: Jalur;
+  status_referensi: "tersedia" | "belum_tersedia";
+  nilai_user: NilaiUser;
+  referensi: ReferensiBandingkan | null;
+  posisi: "di_atas" | "setara" | "di_bawah" | null;
+  selisih: number | null;
+  fokus: FokusBelajar[];
+  catatan: string;
+}
+
+export interface ErrorBody {
+  error: { code: string; message: string };
+}
+```
+
+## Format error
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "resource not found: ptn dengan id 999 tidak ditemukan"
+  }
+}
+```
+
+| Status | `code` | Keterangan |
+| --- | --- | --- |
+| `400` | `BAD_REQUEST` | Parameter atau body tidak valid. Path ID bukan angka dibalas teks biasa oleh router, bukan JSON. |
+| `404` | `NOT_FOUND` | PTN atau prodi tidak ditemukan |
+| `500` | `INTERNAL_SERVER_ERROR` | Pesan internal disembunyikan menjadi `"Terjadi kesalahan internal"` |
+
+## Header cache
+
+| Request | Header |
+| --- | --- |
+| `GET /`, `GET /ptn`, `GET /ptn/...` sukses | `Cache-Control: public, max-age=300` |
+| `GET /ptn/health` | `Cache-Control: no-store` |
+| `POST .../bandingkan` | Tidak ada header cache |

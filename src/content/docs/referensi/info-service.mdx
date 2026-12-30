@@ -1,0 +1,69 @@
+---
+title: Info service & health
+description: Endpoint root GET / dan health check GET /ptn/health.
+---
+
+Dua endpoint ini dipakai untuk memastikan service hidup dan menemukan tautan dokumentasi.
+
+## Root
+
+<p class="endpoint-line"><span class="method method-get">GET</span> <code>/</code></p>
+
+Mengembalikan pesan sambutan dan path relatif ke dokumentasi, health check, dan daftar PTN. Tidak ada parameter.
+
+**Response `200`**
+
+```json
+{
+  "service": "ptn_rest_api",
+  "message": "Selamat datang di PTN Rest API",
+  "docs": "/docs",
+  "health": "/ptn/health",
+  "ptn": "/ptn"
+}
+```
+
+| Field | Tipe | Arti |
+| --- | --- | --- |
+| `service` | string | Nama service |
+| `message` | string | Pesan sambutan |
+| `docs` | string | Path Swagger UI |
+| `health` | string | Path health check |
+| `ptn` | string | Path daftar PTN |
+
+Header cache: `public, max-age=300`.
+
+## Health check
+
+<p class="endpoint-line"><span class="method method-get">GET</span> <code>/ptn/health</code></p>
+
+Mengecek status service. Tidak ada parameter. Response tidak di-cache (`Cache-Control: no-store`).
+
+**Response `200`**
+
+```json
+{
+  "status": "ok",
+  "service": "ptn_rest_api",
+  "version": "0.1.0"
+}
+```
+
+| Field | Tipe | Arti |
+| --- | --- | --- |
+| `status` | string | `ok` saat service berjalan |
+| `service` | string | Nama service |
+| `version` | string | Versi aplikasi yang sedang berjalan |
+
+## Error
+
+Kesalahan internal dibalas `500` dengan format error standar:
+
+```json
+{
+  "error": {
+    "code": "INTERNAL_SERVER_ERROR",
+    "message": "Terjadi kesalahan internal"
+  }
+}
+```

@@ -1,0 +1,188 @@
+---
+title: Detail prodi
+description: GET /ptn/{id}/prodi/{prodi_id} untuk rumpun, data resmi, dan seluruh rujukan historis prodi.
+---
+
+<p class="endpoint-line"><span class="method method-get">GET</span> <code>/ptn/&#123;id&#125;/prodi/&#123;prodi_id&#125;</code></p>
+
+Mengembalikan detail satu prodi: identitas, rumpun jika ada, `data_resmi` dari kampus, dan seluruh `rujukan` historis.
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Data masih dalam pengembangan">
+	Data PTNMu belum 100% resmi dari kampus. Sebagian berasal dari sumber resmi
+	kampus, sebagian estimasi pihak ketiga, dan cakupannya masih bertambah.
+	Tampilkan `status`, `sumber`, `diakses_pada`, dan `catatan` dari setiap angka.
+</Aside>
+
+## Path parameter
+
+| Nama | Wajib | Tipe | Keterangan |
+| --- | --- | --- | --- |
+| `id` | Ya | integer | ID PTN |
+| `prodi_id` | Ya | integer | ID prodi yang harus milik PTN `id` |
+
+Jika `prodi_id` bukan milik `id`, respons `404`.
+
+```bash
+curl "https://restfulptnapi-production.up.railway.app/ptn/1/prodi/221"
+```
+
+## Response `200`
+
+Objek [`DetailProdi`](/referensi/skema-data/#detailprodi):
+
+| Field | Tipe | Arti |
+| --- | --- | --- |
+| `id` | integer | ID prodi |
+| `ptn_id` | integer | ID PTN |
+| `ptn_nama` | string | Nama PTN |
+| `nama` | string | Nama prodi |
+| `jenjang` | string | Jenjang, misalnya `S1` |
+| `rumpun` | object atau `null` | `{ kode, nama }` jika prodi dipetakan ke rumpun; `null` jika tidak |
+| `data_resmi` | array `Rujukan` | Data resmi dari kampus, bisa dari rumpun dan/atau prodi |
+| `rujukan` | array `Rujukan` | Seluruh rujukan historis per prodi dan jalur |
+
+### Contoh: prodi UI dengan data resmi prodi
+
+`GET /ptn/1/prodi/221` (Akuntansi UI). Contoh di bawah dipotong menjadi 2 dari 4 baris `data_resmi`; respons asli berisi daya tampung dan keketatan untuk SNBP dan SNBT.
+
+```json
+{
+  "id": 221,
+  "ptn_id": 1,
+  "ptn_nama": "Universitas Indonesia",
+  "nama": "Akuntansi",
+  "jenjang": "S1",
+  "rumpun": null,
+  "data_resmi": [
+    {
+      "jalur": "snbp",
+      "tahun": 2026,
+      "status": "resmi",
+      "sumber": "https://simak.ui.ac.id/daya-tampung-s1-reguler-vokasi-2026",
+      "diakses_pada": "2026-12-28",
+      "catatan": "Data resmi UI (SIMAK UI). Jika ada perbedaan data SNBP/SNBT, acuan utama adalah snpmb.id. Daya tampung bukan ambang skor kelulusan.",
+      "metrik": {
+        "daya_tampung": 60.0
+      }
+    },
+    {
+      "jalur": "snbp",
+      "tahun": 2026,
+      "status": "resmi",
+      "sumber": "https://simak.ui.ac.id/keketatan-s1-vokasi-ui-2025",
+      "diakses_pada": "2026-12-28",
+      "catatan": "Data resmi UI (SIMAK UI; URL halaman memuat 2025, tabel berlabel 2026). Jika ada perbedaan data SNBP/SNBT, acuan utama adalah snpmb.id. Persentase keketetan = diterima/pendaftar x 100; bukan ambang skor kelulusan.",
+      "metrik": {
+        "diterima": 60.0,
+        "pendaftar": 1396.0,
+        "persentase_keketetan": 4.3
+      }
+    }
+  ],
+  "rujukan": [
+    {
+      "jalur": "snbt",
+      "tahun": 2026,
+      "status": "estimasi",
+      "sumber": "https://skuling.id/jurusan/kampus/ui/",
+      "diakses_pada": "2026-12-30",
+      "catatan": "Data pihak ketiga (Skuling), bukan data resmi kampus maupun SNPMB: estimasi skor minimum SNBT 2026 dari laporan peserta yang lulus. Bukan passing grade resmi dan bukan jaminan kelulusan.",
+      "metrik": {
+        "skor_total": 701.0
+      }
+    }
+  ]
+}
+```
+
+### Contoh: prodi ITB dengan rumpun
+
+`GET /ptn/2/prodi/1` (Meteorologi ITB). `data_resmi` berasal dari rumpun FITB karena ITB baru punya data resmi per rumpun, bukan per prodi.
+
+```json
+{
+  "id": 1,
+  "ptn_id": 2,
+  "ptn_nama": "Institut Teknologi Bandung",
+  "nama": "Meteorologi",
+  "jenjang": "S1",
+  "rumpun": {
+    "kode": "FITB",
+    "nama": "Fakultas Ilmu dan Teknologi Kebumian"
+  },
+  "data_resmi": [
+    {
+      "jalur": "snbp",
+      "tahun": 2026,
+      "status": "resmi",
+      "sumber": "https://admission.itb.ac.id/id/program/sarjana/daya-tampung-dan-keketatan-relatif",
+      "diakses_pada": "2026-12-28",
+      "catatan": "Daya tampung mahasiswa baru program sarjana ITB tahun akademik 2026/2027.",
+      "metrik": {
+        "daya_tampung": 103.0
+      }
+    },
+    {
+      "jalur": "snbt",
+      "tahun": 2026,
+      "status": "resmi",
+      "sumber": "https://admission.itb.ac.id/id/program/sarjana/daya-tampung-dan-keketatan-relatif",
+      "diakses_pada": "2026-12-28",
+      "catatan": "Daya tampung mahasiswa baru program sarjana ITB tahun akademik 2026/2027.",
+      "metrik": {
+        "daya_tampung": 124.0
+      }
+    },
+    {
+      "jalur": "snbt",
+      "tahun": 2026,
+      "status": "resmi",
+      "sumber": "https://admission.itb.ac.id/sarjana/snbt",
+      "diakses_pada": "2026-12-28",
+      "catatan": "Tingkat keketetan relatif SNBT 2026 (1 cukup ketat s.d. 4 sangat ketat) berdasarkan rasio diterima/peminat.",
+      "metrik": {
+        "tingkat_keketetan": 3.0
+      }
+    }
+  ],
+  "rujukan": [
+    {
+      "jalur": "snbt",
+      "tahun": 2026,
+      "status": "estimasi",
+      "sumber": "https://skuling.id/jurusan/kampus/itb/",
+      "diakses_pada": "2026-12-30",
+      "catatan": "Data pihak ketiga (Skuling), bukan data resmi kampus maupun SNPMB: estimasi skor minimum SNBT 2026 dari laporan peserta yang lulus. Bukan passing grade resmi dan bukan jaminan kelulusan.",
+      "metrik": {
+        "skor_total": 677.0
+      }
+    }
+  ]
+}
+```
+
+## Hal penting
+
+- `data_resmi` bisa berisi beberapa baris untuk `jalur` dan `tahun` yang sama dari sumber berbeda. Kelompokkan per `jalur`, `tahun`, dan `sumber`; jangan menimpa baris lain.
+- `data_resmi: []` berarti data resmi untuk prodi itu belum tersedia. Tampilkan sebagai belum tersedia, bukan nol.
+- `rujukan: []` berarti belum ada rujukan historis untuk prodi itu.
+- `rumpun: null` berarti prodi tidak dipetakan ke rumpun. Jangan tampilkan bagian rumpun.
+- Selalu tampilkan `status`, `sumber`, `diakses_pada`, dan `catatan` dari setiap baris. Lihat [Prinsip data](/panduan/prinsip-data/).
+
+## Error dan cache
+
+- `404`: PTN atau prodi tidak ditemukan, termasuk jika `prodi_id` bukan milik PTN `id`.
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "resource not found: prodi dengan id 999 pada ptn 1 tidak ditemukan"
+  }
+}
+```
+
+- `500`: kesalahan internal, memakai [format error](/referensi/endpoint/#format-error).
+- Cache: `Cache-Control: public, max-age=300`.

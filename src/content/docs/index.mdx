@@ -1,40 +1,78 @@
 ---
-title: Welcome to Starlight
-description: Get started building your docs site with Starlight.
-template: splash # Remove or comment out this line to display the site sidebar on this page.
+title: Dokumentasi PTNMu
+description: Panduan integrasi dan referensi REST API PTNMu untuk data PTN, prodi, dan perbandingan nilai SNBP/SNBT.
+template: splash
 hero:
-  tagline: Congrats on setting up a new Starlight project!
+  title: 'Panduan API <span class="ptn-marker">PTNMu</span>'
+  tagline: 'Endpoint, parameter, dan bentuk response untuk data PTN dan prodi di Indonesia. Ditulis untuk dibaca manusia, bukan hanya dibangkitkan dari Swagger.'
   image:
-    file: ../../assets/houston.webp
+    file: ../../assets/logo-ptnmu.png
+    alt: 'Logo PTNMu: lingkaran perunggu dengan topi wisuda dan tulisan PTNMU'
   actions:
-    - text: Example Guide
-      link: /guides/example/
-      icon: right-arrow
-    - text: Read the Starlight docs
-      link: https://starlight.astro.build
-      icon: external
+    - text: Mulai integrasi
+      link: /panduan/memulai/
+    - text: Daftar endpoint
+      link: /referensi/endpoint/
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
-## Next steps
+<Aside type="caution" title="Data masih dalam pengembangan">
+	Data PTNMu belum 100% resmi dari kampus. Sebagian berasal dari sumber resmi
+	kampus, sebagian merupakan estimasi pihak ketiga, dan cakupannya masih
+	bertambah. Hasil perbandingan bukan passing grade resmi dan bukan jaminan
+	kelulusan. Acuan resmi tetap snpmb.id dan pengumuman resmi kampus.
+</Aside>
 
-<CardGrid stagger>
-	<Card title="Update content" icon="pencil">
-		Edit `src/content/docs/index.mdx` to see this page change.
-	</Card>
-	<Card title="Change page layout" icon="document">
-		Delete `template: splash` in `src/content/docs/index.mdx` to display a
-		sidebar on this page.
-	</Card>
-	<Card title="Add new content" icon="add-document">
-		Add Markdown or MDX files to `src/content/docs` to create new pages.
-	</Card>
-	<Card title="Configure your site" icon="setting">
-		Edit your `sidebar` and other config in `astro.config.mjs`.
-	</Card>
-	<Card title="Read the docs" icon="open-book">
-		Learn more in [the Starlight Docs](https://starlight.astro.build/).
-	</Card>
-</CardGrid>
+## Daftar endpoint
+
+Semua endpoint data berada di bawah prefix `/ptn`, kecuali `GET /`. Base URL production: `https://restfulptnapi-production.up.railway.app`.
+
+| Method | Path | Kegunaan |
+| --- | --- | --- |
+| <span class="method method-get">GET</span> | [`/`](/referensi/info-service/) | Info service dan tautan dokumentasi |
+| <span class="method method-get">GET</span> | [`/ptn/health`](/referensi/info-service/) | Cek status service |
+| <span class="method method-get">GET</span> | [`/ptn`](/referensi/ptn/) | Daftar dan pencarian PTN |
+| <span class="method method-get">GET</span> | [`/ptn/prodi`](/referensi/cari-prodi/) | Cari prodi lintas PTN |
+| <span class="method method-get">GET</span> | [`/ptn/{id}/prodi`](/referensi/prodi-ptn/) | Prodi satu PTN dengan rujukan terbaru per jalur |
+| <span class="method method-get">GET</span> | [`/ptn/{id}/prodi/{prodi_id}`](/referensi/detail-prodi/) | Detail prodi, rumpun, data resmi, dan rujukan historis |
+| <span class="method method-get">GET</span> | [`/ptn/{id}/rumpun`](/referensi/rumpun/) | Rumpun atau fakultas beserta prodi dan data resmi |
+| <span class="method method-post">POST</span> | [`/ptn/{id}/prodi/{prodi_id}/bandingkan`](/referensi/bandingkan/) | Bandingkan nilai SNBP atau SNBT dengan rujukan |
+
+Ringkasan perilaku bersama, format error, dan header cache ada di [Daftar endpoint](/referensi/endpoint/). Kontrak tiap endpoint ada di halaman masing-masing pada menu **Referensi API**.
+
+## Yang perlu diketahui sebelum mulai
+
+- **Tanpa autentikasi.** API publik, CORS terbuka untuk semua origin, dan tidak ada rate limit berbasis IP. Pengguna di jaringan atau NAT yang sama tidak saling memblokir.
+- **Format response JSON (UTF-8).** Daftar dikembalikan seluruhnya tanpa pagination.
+- **GET publik di-cache 5 menit.** Respons sukses mengirim `Cache-Control: public, max-age=300`; `/ptn/health` mengirim `no-store`.
+- **Perbandingan bersifat stateless.** Nilai yang dikirim ke endpoint `bandingkan` tidak disimpan.
+
+## Status data per 30 Desember 2026
+
+| Data | Jumlah | Keterangan |
+| --- | ---: | --- |
+| PTN peserta SNPMB | 146 | Seluruh peserta SNPMB 2026 |
+| Prodi | 5.106 | S1, D4, dan D3 dari direktori yang tersedia |
+| Data resmi rumpun | 54 baris | 18 rumpun ITB tahun 2026 |
+| Data resmi prodi | 260 baris | 65 prodi S1 UI tahun 2026 |
+| Rujukan SNBT | 401 | UNESA 119 prodi berstatus `resmi`; UI, ITB, IPB, UB, dan ITS 282 prodi berstatus `estimasi` dari pihak ketiga |
+| Rujukan SNBP | 0 | Belum tersedia |
+| Sumber belajar | 5 | Katalog terkurasi untuk saran belajar SNBT |
+
+Yang belum tersedia:
+
+- Data resmi per rumpun untuk PTN selain ITB.
+- Rujukan SNBP dalam bentuk apa pun.
+- Endpoint prediksi `/ptn/predict`.
+- Subtes pada data rujukan SNBT. Semua rujukan saat ini hanya menyimpan `skor_total`, sehingga `fokus` pada endpoint `bandingkan` untuk SNBT masih kosong.
+
+Rincian cara membaca status, sumber, dan metrik ada di [Prinsip data](/panduan/prinsip-data/). Perubahan data terbaru dapat dilihat di [repositori Restful_PTN_API](https://github.com/PTNMu/Restful_PTN_API).
+
+## Tautan
+
+- [Repositori Restful_PTN_API](https://github.com/PTNMu/Restful_PTN_API)
+- [Swagger UI](https://restfulptnapi-production.up.railway.app/docs)
+- [OpenAPI JSON](https://restfulptnapi-production.up.railway.app/api-docs/openapi.json)
+- [Organisasi GitHub PTNMu](https://github.com/PTNMu)

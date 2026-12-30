@@ -1,49 +1,35 @@
-# Starlight Starter Kit: Basics
+# Dokumentasi PTNMu
 
-[![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
+Situs dokumentasi untuk REST API PTNMu, dibangun dengan [Astro Starlight](https://starlight.astro.build). Isinya melengkapi Swagger: daftar endpoint, parameter, contoh response nyata, skema data, dan panduan integrasi dalam Bahasa Indonesia.
 
-```
-npm create astro@latest -- --template starlight
-```
+> Data PTNMu belum 100% resmi dari kampus dan masih dalam tahap pengembangan. Sebagian berasal dari sumber resmi kampus, sebagian estimasi pihak ketiga. Hasil perbandingan bukan passing grade resmi dan bukan jaminan kelulusan.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Menjalankan
 
-## 🚀 Project Structure
-
-Inside of your Astro + Starlight project, you'll see the following folders and files:
-
-```
-.
-├── public/
-├── src/
-│   ├── assets/
-│   ├── content/
-│   │   └── docs/
-│   └── content.config.ts
-├── astro.config.mjs
-├── package.json
-└── tsconfig.json
+```bash
+npm install
+npm run dev
 ```
 
-Starlight looks for `.md` or `.mdx` files in the `src/content/docs/` directory. Each file is exposed as a route based on its file name.
+Build dan pratinjau:
 
-Images can be added to `src/assets/` and embedded in Markdown with a relative link.
+```bash
+npm run build
+npm run preview
+```
 
-Static assets, like favicons, can be placed in the `public/` directory.
+## Struktur konten
 
-## 🧞 Commands
+- `src/content/docs/index.mdx`: landing, daftar endpoint, status data.
+- `src/content/docs/panduan/`: memulai, prinsip data, alur integrasi.
+- `src/content/docs/referensi/`: satu halaman per endpoint, ringkasan endpoint, dan objek data.
+- `src/styles/custom.css`: token warna, label metode, tabel responsif, fokus keyboard.
+- `src/assets/`: logo resmi PTNMu dan mark header.
+- `public/favicon.png`: favicon dari mark yang sama.
+- `DESIGN.md`: arah visual, palet, tipografi, dan alasan keputusan desain.
 
-All commands are run from the root of the project, from a terminal:
+## Sumber
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Check out [Starlight’s docs](https://starlight.astro.build/), read [the Astro documentation](https://docs.astro.build), or jump into the [Astro Discord server](https://astro.build/chat).
+- [Restful_PTN_API](https://github.com/PTNMu/Restful_PTN_API)
+- [Swagger UI](https://restfulptnapi-production.up.railway.app/docs)
+- [OpenAPI JSON](https://restfulptnapi-production.up.railway.app/api-docs/openapi.json)

@@ -1,0 +1,83 @@
+---
+title: Prodi per PTN
+description: GET /ptn/{id}/prodi untuk daftar prodi pada satu PTN beserta rujukan terbaru per jalur.
+---
+
+<p class="endpoint-line"><span class="method method-get">GET</span> <code>/ptn/&#123;id&#125;/prodi</code></p>
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Data masih dalam pengembangan">
+	Data PTNMu belum 100% resmi dari kampus. Sebagian berasal dari sumber resmi
+	kampus, sebagian estimasi pihak ketiga, dan cakupannya masih bertambah.
+	Tampilkan `status`, `sumber`, `diakses_pada`, dan `catatan` dari setiap angka.
+</Aside>
+
+Mengembalikan prodi milik satu PTN. Respons hanya memuat prodi kampus tersebut, dan query rujukan dibatasi ke `ptn_id` yang sama.
+
+## Path dan query parameter
+
+| Nama | Lokasi | Wajib | Tipe | Keterangan |
+| --- | --- | --- | --- | --- |
+| `id` | Path | Ya | integer | ID PTN dari [`GET /ptn`](/referensi/ptn/) |
+| `jenjang` | Query | Tidak | string | Filter jenjang, misalnya `S1` atau `D4` |
+| `jalur` | Query | Tidak | string | `snbp` atau `snbt`; nilai lain dibalas `400` |
+
+Contoh:
+
+```bash
+curl "https://restfulptnapi-production.up.railway.app/ptn/1/prodi?jenjang=S1&jalur=snbt"
+```
+
+## Response `200`
+
+Array objek [`ProdiDenganRujukan`](/referensi/skema-data/#prodidenganrujukan). Contoh satu item dari respons asli `GET /ptn/1/prodi` (respons penuh berisi 65 prodi S1 UI):
+
+```json
+[
+  {
+    "id": 221,
+    "ptn_id": 1,
+    "ptn_nama": "Universitas Indonesia",
+    "nama": "Akuntansi",
+    "jenjang": "S1",
+    "rujukan": [
+      {
+        "jalur": "snbt",
+        "tahun": 2026,
+        "status": "estimasi",
+        "sumber": "https://skuling.id/jurusan/kampus/ui/",
+        "diakses_pada": "2026-12-30",
+        "catatan": "Data pihak ketiga (Skuling), bukan data resmi kampus maupun SNPMB: estimasi skor minimum SNBT 2026 dari laporan peserta yang lulus. Bukan passing grade resmi dan bukan jaminan kelulusan.",
+        "metrik": {
+          "skor_total": 701.0
+        }
+      }
+    ]
+  }
+]
+```
+
+Catatan:
+
+- `rujukan` hanya berisi rujukan tahun terbaru per jalur, bukan riwayat lengkap.
+- Tidak ada `data_resmi` di endpoint daftar. Ambil lewat [detail prodi](/referensi/detail-prodi/).
+- `rujukan` bisa `[]` jika prodi belum punya rujukan untuk jalur yang diminta.
+- Jika PTN ada tetapi belum punya baris prodi, respons `200` dengan `[]`.
+
+## Error dan cache
+
+- `400`: `jalur` tidak dikenal, atau `id` bukan angka (teks biasa dari router).
+- `404`: PTN tidak ditemukan.
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "resource not found: ptn dengan id 999 tidak ditemukan"
+  }
+}
+```
+
+- `500`: kesalahan internal, memakai [format error](/referensi/endpoint/#format-error).
+- Cache: `Cache-Control: public, max-age=300`.

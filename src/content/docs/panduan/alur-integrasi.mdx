@@ -1,0 +1,48 @@
+---
+title: Alur integrasi
+description: Urutan pemanggilan endpoint yang disarankan agar frontend ringan dan tidak memuat data berlebihan.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Alur di bawah ini menghindari pemanggilan daftar besar yang tidak perlu dan memuat detail hanya saat dibutuhkan.
+
+<Aside type="caution" title="Data masih dalam pengembangan">
+	Data PTNMu belum 100% resmi dari kampus. Sebagian berasal dari sumber resmi
+	kampus, sebagian estimasi pihak ketiga, dan cakupan datanya masih bertambah.
+	Tampilkan `status`, `sumber`, `diakses_pada`, dan `catatan` dari setiap angka
+	yang ditampilkan ke pengguna.
+</Aside>
+
+## Alur yang disarankan
+
+<Steps>
+
+1. **Pilih kampus.** Ambil daftar PTN dengan [`GET /ptn`](/referensi/ptn/) atau cari dengan `?nama=`. Simpan `id` PTN yang dipilih.
+2. **Tampilkan prodi kampus.** Panggil [`GET /ptn/{id}/prodi?jenjang=S1&jalur=snbt`](/referensi/prodi-ptn/). Respons hanya berisi prodi milik kampus tersebut.
+3. **Ambil detail saat prodi dipilih.** Panggil [`GET /ptn/{id}/prodi/{prodi_id}`](/referensi/detail-prodi/) untuk melihat `rumpun`, `data_resmi`, dan seluruh `rujukan`.
+4. **Bandingkan nilai saat dibutuhkan.** Panggil [`POST /ptn/{id}/prodi/{prodi_id}/bandingkan`](/referensi/bandingkan/) dengan nilai pengguna.
+5. **Pakai pencarian lintas kampus hanya dengan kata kunci.** [`GET /ptn/prodi?nama=...`](/referensi/cari-prodi/) dipakai untuk mencari prodi di semua kampus. Jangan memanggilnya tanpa filter di halaman utama.
+
+</Steps>
+
+## Jangan memuat semua prodi di halaman utama
+
+`GET /ptn/prodi` tanpa filter mengembalikan seluruh 5.106 prodi lintas kampus, lebih dari 700 KB. Frontend ikut memproses data kampus lain yang belum tentu dibutuhkan. Gunakan `GET /ptn/{id}/prodi` untuk halaman kampus dan `GET /ptn/prodi?nama=` untuk pencarian.
+
+`GET /ptn/{id}/prodi` juga membatasi query rujukan ke `ptn_id` tersebut, sehingga rujukan kampus lain tidak ikut diambil.
+
+## Cache
+
+- Respons sukses endpoint `GET` publik mengirim `Cache-Control: public, max-age=300`.
+- `GET /ptn/health` mengirim `Cache-Control: no-store`.
+- Manfaatkan cache untuk data yang jarang berubah, seperti daftar PTN dan prodi.
+- Request `POST .../bandingkan` tidak di-cache dan tidak disimpan ke database.
+
+## Menangani data kosong dan error
+
+- `GET /ptn/{id}/rumpun` membalas `200` dengan `[]` untuk PTN yang belum punya data rumpun. Itu belum tersedia, bukan error.
+- `bandingkan` membalas `200` dengan `status_referensi: "belum_tersedia"`, `posisi: null`, dan `fokus: []` jika rujukan prodi/jalur itu belum ada. Jangan menampilkan klaim kurang atau lebih.
+- `404` dipakai jika PTN atau prodi tidak ditemukan, atau `prodi_id` bukan milik PTN pada path.
+- `400` dipakai untuk parameter atau body yang tidak valid, misalnya `jalur=mandiri` atau field asing.
+- Respons error aplikasi memakai bentuk `{ "error": { "code": "...", "message": "..." } }`. Detail lengkap ada di [Daftar endpoint](/referensi/endpoint/#format-error).
