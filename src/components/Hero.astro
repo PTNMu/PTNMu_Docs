@@ -1,0 +1,47 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo-ptnmu.png';
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero || {};
+---
+
+<section class="ptn-hero" aria-labelledby="_top">
+	<div class="ptn-hero__copy">
+		<h1 id="_top" data-page-title set:html={title} />
+		{tagline && <p class="ptn-hero__tagline" set:html={tagline} />}
+		{actions.length > 0 && (
+			<div class="ptn-hero__actions">
+				{actions.map(({ link, text, variant }) => (
+					<a
+						href={link}
+						class:list={[
+							'ptn-hero__action',
+							variant === 'minimal' ? 'ptn-hero__action--minimal' : 'ptn-hero__action--primary',
+						]}
+					>
+						{text}
+					</a>
+				))}
+			</div>
+		)}
+		<p class="ptn-hero__meta">
+			Base URL production: <code>https://restfulptnapi-production.up.railway.app</code>
+		</p>
+	</div>
+	<div class="ptn-hero__visual">
+		<div class="ptn-hero__logo">
+			<Image
+				src={logo}
+				width={400}
+				height={400}
+				alt="Logo resmi PTNMu: lingkaran perunggu dengan topi wisuda dan tulisan PTNMU"
+				loading="eager"
+				fetchpriority="high"
+			/>
+		</div>
+		<p class="ptn-hero__caption">
+			Logo resmi PTNMu. Data masih dalam pengembangan. <a href="/panduan/prinsip-data/">Baca prinsip data</a>.
+		</p>
+	</div>
+</section>

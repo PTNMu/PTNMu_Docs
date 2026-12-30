@@ -10,6 +10,20 @@
   --ptn-get-fg: #e6fbff;
   --ptn-post-bg: #5a3418;
   --ptn-post-fg: #ffe4cf;
+
+  --ptn-hero-bg: #11120f;
+  --ptn-hero-fg: #ffffff;
+  --ptn-hero-muted: #c4c6ca;
+  --ptn-hero-border: #2f312d;
+  --ptn-hero-grid: rgba(199, 235, 242, 0.075);
+  --ptn-hero-glow-cyan: rgba(199, 235, 242, 0.16);
+  --ptn-hero-glow-bronze: rgba(154, 93, 31, 0.3);
+  --ptn-hero-link: #ffd9b0;
+  --ptn-hero-button-bg: #ffd9b0;
+  --ptn-hero-button-fg: #3a2410;
+  --ptn-hero-button-hover: #ffecd9;
+  --ptn-hero-code-bg: rgba(255, 255, 255, 0.07);
+  --ptn-hero-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
 }
 
 :root[data-theme='light'] {
@@ -18,6 +32,20 @@
   --ptn-get-fg: #00002a;
   --ptn-post-bg: #ffdbc4;
   --ptn-post-fg: #4a2408;
+
+  --ptn-hero-bg: #f4f0e8;
+  --ptn-hero-fg: #00002a;
+  --ptn-hero-muted: #4b4b60;
+  --ptn-hero-border: #dcd7cc;
+  --ptn-hero-grid: rgba(0, 0, 42, 0.055);
+  --ptn-hero-glow-cyan: rgba(199, 235, 242, 0.85);
+  --ptn-hero-glow-bronze: rgba(255, 219, 196, 0.9);
+  --ptn-hero-link: #7a4712;
+  --ptn-hero-button-bg: #7a4712;
+  --ptn-hero-button-fg: #ffffff;
+  --ptn-hero-button-hover: #5f3610;
+  --ptn-hero-code-bg: #ffffff;
+  --ptn-hero-shadow: 0 24px 60px rgba(0, 0, 42, 0.18);
 
   --sl-color-white: #00002a;
   --sl-color-gray-1: #12123a;
@@ -69,8 +97,181 @@
   color: inherit;
 }
 
-.hero .ptn-marker {
+.ptn-hero .ptn-marker {
   white-space: nowrap;
+}
+
+/* Beranda memakai layout dokumen dengan sidebar, lalu hero lebar ala referensi. */
+html[data-has-hero] {
+  --sl-content-width: 100%;
+}
+
+html[data-has-hero] .sl-markdown-content,
+html[data-has-hero] .sl-container > footer {
+  width: 100%;
+  max-width: 67.5rem;
+  margin-inline: auto;
+}
+
+html[data-has-hero] .sl-markdown-content > :where(p, ul, ol) {
+  max-width: 75ch;
+}
+
+.ptn-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  margin: calc(-1 * 1.5rem) calc(-1 * var(--sl-content-pad-x)) 2.25rem;
+  padding: clamp(3rem, 6vw, 5.5rem) clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--ptn-hero-border);
+  background-color: var(--ptn-hero-bg);
+  background-image:
+    radial-gradient(60% 70% at 82% 45%, var(--ptn-hero-glow-cyan) 0%, transparent 70%),
+    radial-gradient(45% 60% at 10% 15%, var(--ptn-hero-glow-bronze) 0%, transparent 72%);
+  color: var(--ptn-hero-fg);
+}
+
+/* Grid tipis dan cahaya terbatas di hero: rujukan visual dokumen teknis, bukan hiasan global. */
+.ptn-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--ptn-hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ptn-hero-grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.45) 58%, transparent 94%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.45) 58%, transparent 94%);
+}
+
+.ptn-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ptn-hero h1 {
+  margin: 0;
+  max-width: 13ch;
+  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--ptn-hero-fg);
+}
+
+.ptn-hero__tagline {
+  margin: 1.25rem 0 0;
+  max-width: 48ch;
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--ptn-hero-muted);
+}
+
+.ptn-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2rem;
+}
+
+.ptn-hero__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 0.55rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ptn-hero__action--primary {
+  padding: 0.65rem 1.35rem;
+  border: 1px solid transparent;
+  background: var(--ptn-hero-button-bg);
+  color: var(--ptn-hero-button-fg);
+}
+
+.ptn-hero__action--primary:hover {
+  background: var(--ptn-hero-button-hover);
+  color: var(--ptn-hero-button-fg);
+}
+
+.ptn-hero__action--minimal {
+  padding: 0.4rem 0.15rem;
+  color: var(--ptn-hero-link);
+  text-underline-offset: 0.2em;
+}
+
+.ptn-hero__action--minimal:hover {
+  color: var(--ptn-hero-link);
+  text-decoration: underline;
+}
+
+.ptn-hero__meta {
+  margin: 1.75rem 0 0;
+  max-width: 52ch;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ptn-hero-muted);
+  overflow-wrap: anywhere;
+}
+
+.ptn-hero__meta code {
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--ptn-hero-border);
+  border-radius: 0.35rem;
+  background: var(--ptn-hero-code-bg);
+  color: var(--ptn-hero-fg);
+  font-size: 0.95em;
+}
+
+.ptn-hero__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.ptn-hero__logo {
+  width: min(100%, 20rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--ptn-hero-border);
+  border-radius: 1.5rem;
+  background: var(--ptn-ink);
+  box-shadow: var(--ptn-hero-shadow);
+}
+
+.ptn-hero__logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.28);
+}
+
+.ptn-hero__caption {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ptn-hero-muted);
+}
+
+.ptn-hero__caption a {
+  color: var(--ptn-hero-link);
+  text-underline-offset: 0.18em;
 }
 
 /* Label metode HTTP: hijau kebiruan untuk GET, peach untuk POST. */
@@ -115,6 +316,13 @@
 
 starlight-theme-select select {
   width: calc(8.25em + 1em);
+}
+
+/* Pencarian di tengah header seperti referensi, tetap satu baris dengan kontrol kanan. */
+@media (min-width: 50rem) {
+  .header > div:nth-child(2) {
+    justify-content: center;
+  }
 }
 
 .sl-markdown-content a:not(:where(.not-content *)) {
@@ -170,6 +378,17 @@ starlight-theme-select select {
 
   #starlight__sidebar a[rel~='me'] {
     justify-content: center;
+  }
+}
+
+@media (max-width: 40rem) {
+  .ptn-hero {
+    padding: 2.75rem var(--sl-content-pad-x) 2.5rem;
+    gap: 2.5rem;
+  }
+
+  .ptn-hero__logo {
+    width: min(100%, 17rem);
   }
 }
 

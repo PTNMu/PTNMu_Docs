@@ -1,0 +1,14 @@
+{/* Mode gelap jadi bawaan pertama kali; pilihan pengguna tetap dihormati. */}
+<script is:inline>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		if (storedTheme === null) {
+			localStorage.setItem('starlight-theme', 'dark');
+		}
+		const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+		const theme = storedTheme === null ? 'dark' : storedTheme;
+		document.documentElement.dataset.theme =
+			theme === 'light' ? 'light' : theme === 'dark' ? 'dark' : prefersLight ? 'light' : 'dark';
+	})();
+</script>

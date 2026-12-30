@@ -5,7 +5,7 @@ import starlight from '@astrojs/starlight';
 export default defineConfig({
 	integrations: [
 		starlight({
-			title: 'PTNMu',
+			title: 'PTNMu Docs',
 			description:
 				'Panduan integrasi dan referensi REST API PTNMu untuk data PTN, prodi, dan perbandingan nilai SNBP/SNBT.',
 			locales: {
@@ -24,6 +24,10 @@ export default defineConfig({
 				},
 			],
 			customCss: ['./src/styles/custom.css'],
+			components: {
+				Hero: './src/components/Hero.astro',
+				ThemeProvider: './src/components/ThemeProvider.astro',
+			},
 			expressiveCode: {
 				defaultProps: { wrap: true },
 			},
